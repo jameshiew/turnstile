@@ -32,7 +32,6 @@ struct LinkPickerView: View {
         .stroke(.separator.opacity(0.7), lineWidth: 0.5)
     }
     .padding(PickerWindowPresentation.outerPadding)
-    .browserAdditionSheet(model: model, presentation: .picker)
     .onKeyPress(.return) {
       guard let preferred, !model.isRouting else { return .ignored }
       route(to: preferred.browser)
@@ -148,10 +147,9 @@ struct LinkPickerView: View {
       Spacer()
 
       Button("Add Browser…") {
-        Task { await model.addBrowser(presentation: .picker) }
+        openSettings()
       }
       .controlSize(.small)
-      .disabled(model.isAddingBrowser)
     }
     .frame(
       height: PickerWindowPresentation.browserChoiceHeight
@@ -203,6 +201,10 @@ struct LinkPickerView: View {
     NSApplication.shared.windows
       .first(where: { $0.identifier == PickerWindowPresentation.pickerWindowIdentifier })?
       .orderOut(nil)
+  }
+
+  private func openSettings() {
+    (NSApplication.shared.delegate as? AppDelegate)?.showSettingsKeepingPendingLinks()
   }
 }
 

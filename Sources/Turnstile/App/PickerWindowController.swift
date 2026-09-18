@@ -28,6 +28,7 @@ final class SettingsWindowController: NSWindowController {
 @MainActor
 final class PickerWindowController: NSWindowController, NSWindowDelegate {
   private let model: AppModel
+  private var isSuspended = false
 
   init(model: AppModel) {
     self.model = model
@@ -54,6 +55,7 @@ final class PickerWindowController: NSWindowController, NSWindowDelegate {
 
   func show(placement: PickerPlacement?) {
     guard let window else { return }
+    isSuspended = false
 
     let browserCount = model.browsers.browsers.count
     let contentSize = PickerWindowPresentation.size(browserCount: browserCount)
@@ -81,10 +83,15 @@ final class PickerWindowController: NSWindowController, NSWindowDelegate {
     window?.orderOut(nil)
   }
 
+  /// Hides the picker while another window takes over, without discarding the
+  /// links it was offering.
+  func suspend() {
+    isSuspended = true
+    window?.orderOut(nil)
+  }
+
   func windowDidResignKey(_ notification: Notification) {
-    guard model.hasPendingURLs, !model.isRouting, !model.isAddingBrowser,
-      model.browserAddition == nil
-    else { return }
+    guard !isSuspended, model.hasPendingURLs, !model.isRouting else { return }
     dismiss()
   }
 

@@ -87,16 +87,12 @@ struct BrowserAdditionView: View {
 }
 
 extension View {
-  func browserAdditionSheet(
-    model: AppModel, presentation: BrowserAddition.Presentation
-  ) -> some View {
+  func browserAdditionSheet(model: AppModel) -> some View {
     sheet(
       item: Binding(
-        get: {
-          model.browserAddition?.presentation == presentation ? model.browserAddition : nil
-        },
+        get: { model.browserAddition },
         set: { value in
-          if value == nil, model.browserAddition?.presentation == presentation {
+          if value == nil {
             model.dismissBrowserAddition()
           }
         }

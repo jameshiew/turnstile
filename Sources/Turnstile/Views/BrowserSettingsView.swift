@@ -12,7 +12,7 @@ struct BrowserSettingsView: View {
       applicationSection
     }
     .padding(24)
-    .browserAdditionSheet(model: model, presentation: .settings)
+    .browserAdditionSheet(model: model)
     .task {
       model.refreshDefaultBrowserStatus()
     }

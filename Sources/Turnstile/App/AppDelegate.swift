@@ -1,7 +1,7 @@
 import AppKit
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let model: AppModel
   private var statusItem: NSStatusItem?
   private lazy var pickerWindowController = PickerWindowController(model: model)
@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     model.receive(urls, preferredPickerPlacement: placement)
     guard model.hasPendingURLs else { return }
 
+    model.dismissBrowserAddition()
     settingsWindowController?.close()
     pickerWindowController.show(placement: model.preferredPickerPlacement)
   }
@@ -113,8 +114,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   @objc func showSettings() {
     pickerWindowController.dismiss()
+    presentSettings()
+  }
+
+  /// Hands the settings window over to the picker's "Add Browser…" button, which
+  /// needs its links to survive until a destination exists to route them to.
+  func showSettingsKeepingPendingLinks() {
+    pickerWindowController.suspend()
+    presentSettings()
+  }
+
+  /// The settings window owns the browser-addition sheet, so closing it has to
+  /// end any addition that is still in flight.
+  func windowWillClose(_ notification: Notification) {
+    guard notification.object as AnyObject? === settingsWindowController?.window else { return }
+    model.dismissBrowserAddition()
+    if model.hasPendingURLs {
+      pickerWindowController.show(placement: model.preferredPickerPlacement)
+    }
+  }
+
+  private func presentSettings() {
     let controller = settingsWindowController ?? SettingsWindowController(model: model)
     settingsWindowController = controller
+    controller.window?.delegate = self
     controller.showWindow(nil)
     controller.window?.makeKeyAndOrderFront(nil)
     NSRunningApplication.current.activate(options: [.activateAllWindows])

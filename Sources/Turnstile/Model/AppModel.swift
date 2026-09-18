@@ -122,7 +122,7 @@ final class AppModel {
     self.preferredPickerPlacement = preferredPickerPlacement
   }
 
-  func addBrowser(presentation: BrowserAddition.Presentation = .settings) async {
+  func addBrowser() async {
     guard !isAddingBrowser, browserAddition == nil else { return }
     isAddingBrowser = true
     defer { isAddingBrowser = false }
@@ -144,9 +144,7 @@ final class AppModel {
           message = "Profiles could not be loaded. \(error.localizedDescription)"
         }
         browserAdditionError = nil
-        browserAddition = BrowserAddition(
-          browser: browser, profiles: profiles, message: message, presentation: presentation
-        )
+        browserAddition = BrowserAddition(browser: browser, profiles: profiles, message: message)
       } else {
         try browsers.add(browser)
       }
@@ -282,16 +280,10 @@ struct PresentedError: Identifiable, Equatable {
 }
 
 struct BrowserAddition: Identifiable {
-  enum Presentation {
-    case settings
-    case picker
-  }
-
   let id = UUID()
   let browser: Browser
   let profiles: [Browser]
   let message: String?
-  let presentation: Presentation
 
   var choices: [Browser] { [browser] + profiles }
 }
