@@ -91,6 +91,20 @@ struct ChromeProfileStoreTests {
     #expect(!fixture.store.isAvailable(beta.withProfile(profile)))
   }
 
+  @Test
+  func treatsProfilesOnUnrecognisedBrowsersAsUnavailable() throws {
+    let fixture = try makeFixture()
+    defer { try? FileManager.default.removeItem(at: fixture.root) }
+    let renamed = makeBrowser(name: "Chrome", bundleIdentifier: "com.google.Chrome.next")
+      .withProfile(ChromeProfile(directory: "Default", name: "Personal"))
+    try FileManager.default.createDirectory(
+      at: fixture.dataURL.appending(path: "Default"), withIntermediateDirectories: true
+    )
+
+    #expect(fixture.store.dataDirectory(for: renamed) == nil)
+    #expect(!fixture.store.isAvailable(renamed))
+  }
+
   private func makeFixture() throws -> Fixture {
     let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     let browser = makeBrowser(name: "Chrome", bundleIdentifier: "com.google.Chrome")

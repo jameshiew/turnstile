@@ -5,7 +5,8 @@ import UniformTypeIdentifiers
 protocol WorkspaceClient: AnyObject {
   func chooseBrowser() async -> URL?
   func browser(at applicationURL: URL) throws -> Browser
-  func profiles(for browser: Browser) throws -> [Browser]
+  func supportsProfiles(_ browser: Browser) -> Bool
+  func profiles(for browser: Browser) async throws -> [Browser]
   func icon(for browser: Browser) -> NSImage
   func isAvailable(_ browser: Browser) -> Bool
   func open(_ urls: [URL], in browser: Browser) async throws
@@ -103,8 +104,13 @@ final class SystemWorkspaceClient: WorkspaceClient {
     return image.copy() as? NSImage ?? image
   }
 
-  func profiles(for browser: Browser) throws -> [Browser] {
-    try profileStore.profiles(for: browser)
+  func supportsProfiles(_ browser: Browser) -> Bool {
+    profileStore.dataDirectory(for: browser) != nil
+  }
+
+  func profiles(for browser: Browser) async throws -> [Browser] {
+    let profileStore = profileStore
+    return try await Task.detached { try profileStore.profiles(for: browser) }.value
   }
 
   func isAvailable(_ browser: Browser) -> Bool {

@@ -45,11 +45,14 @@ struct BrowserCollectionTests {
   }
 
   @Test
-  func rejectsChromeProfilesAttachedToOtherBrowsers() {
+  func keepsProfilesWhoseBrowserItNoLongerRecognises() throws {
     let safari = makeBrowser(name: "Safari")
-      .withProfile(ChromeProfile(directory: "Default", name: "Personal"))
+    let renamedChrome = makeBrowser(name: "Chrome", bundleIdentifier: "com.google.Chrome.next")
+      .withProfile(ChromeProfile(directory: "Profile 1", name: "Work"))
 
-    #expect(throws: BrowserCollectionError.invalidBrowser) { try BrowserCollection([safari]) }
+    let collection = try BrowserCollection([safari, renamedChrome])
+
+    #expect(collection.elements == [safari, renamedChrome])
   }
 
   @Test

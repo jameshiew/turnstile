@@ -26,20 +26,8 @@ struct Browser: Codable, Hashable, Identifiable, Sendable {
     profile.map { "\(displayName) – \($0.name)" } ?? displayName
   }
 
-  var chromeDataDirectoryName: String? {
-    switch bundleIdentifier.lowercased() {
-    case "com.google.chrome": "Chrome"
-    case "com.google.chrome.beta": "Chrome Beta"
-    case "com.google.chrome.dev": "Chrome Dev"
-    case "com.google.chrome.canary": "Chrome Canary"
-    case "com.google.chrome.for.testing": "Chrome for Testing"
-    default: nil
-    }
-  }
-
   var isValid: Bool {
-    !bundleIdentifier.isEmpty && !displayName.isEmpty
-      && (profile == nil || (chromeDataDirectoryName != nil && profile?.isValid == true))
+    !bundleIdentifier.isEmpty && !displayName.isEmpty && (profile?.isValid ?? true)
   }
 
   func withProfile(_ profile: ChromeProfile) -> Browser {

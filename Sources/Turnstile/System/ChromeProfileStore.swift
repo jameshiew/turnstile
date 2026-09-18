@@ -1,17 +1,13 @@
 import Foundation
 
-struct ChromeProfileStore {
-  private let fileManager: FileManager
+struct ChromeProfileStore: Sendable {
   private let applicationSupportURL: URL
 
-  init(
-    fileManager: FileManager = .default,
-    applicationSupportURL: URL? = nil
-  ) {
-    self.fileManager = fileManager
+  init(applicationSupportURL: URL? = nil) {
     self.applicationSupportURL =
       applicationSupportURL
-      ?? fileManager.homeDirectoryForCurrentUser.appending(path: "Library/Application Support")
+      ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+      ?? URL.applicationSupportDirectory
   }
 
   func profiles(for browser: Browser) throws -> [Browser] {
@@ -40,7 +36,7 @@ struct ChromeProfileStore {
         directory: directory,
         name: name.flatMap { $0.isEmpty ? nil : $0 } ?? directory
       )
-      return isAvailable(browser.withProfile(profile)) ? profile : nil
+      return isAvailable(profile, in: dataURL) ? profile : nil
     }
     .sorted {
       let comparison = $0.name.localizedStandardCompare($1.name)
@@ -53,17 +49,33 @@ struct ChromeProfileStore {
 
   func isAvailable(_ browser: Browser) -> Bool {
     guard let profile = browser.profile else { return true }
-    guard profile.isValid, let dataURL = dataDirectory(for: browser) else { return false }
+    guard let dataURL = dataDirectory(for: browser) else { return false }
+    return isAvailable(profile, in: dataURL)
+  }
+
+  func dataDirectory(for browser: Browser) -> URL? {
+    Self.dataDirectoryPath(for: browser.bundleIdentifier).map {
+      applicationSupportURL.appending(path: $0, directoryHint: .isDirectory)
+    }
+  }
+
+  private func isAvailable(_ profile: ChromeProfile, in dataURL: URL) -> Bool {
+    guard profile.isValid else { return false }
     var isDirectory: ObjCBool = false
-    return fileManager.fileExists(
+    return FileManager.default.fileExists(
       atPath: dataURL.appending(path: profile.directory).path,
       isDirectory: &isDirectory
     ) && isDirectory.boolValue
   }
 
-  func dataDirectory(for browser: Browser) -> URL? {
-    browser.chromeDataDirectoryName.map {
-      applicationSupportURL.appending(path: "Google/\($0)", directoryHint: .isDirectory)
+  private static func dataDirectoryPath(for bundleIdentifier: String) -> String? {
+    switch bundleIdentifier.lowercased() {
+    case "com.google.chrome": "Google/Chrome"
+    case "com.google.chrome.beta": "Google/Chrome Beta"
+    case "com.google.chrome.dev": "Google/Chrome Dev"
+    case "com.google.chrome.canary": "Google/Chrome Canary"
+    case "com.google.chrome.for.testing": "Google/Chrome for Testing"
+    default: nil
     }
   }
 }
@@ -72,6 +84,9 @@ enum ChromeProfileStoreError: LocalizedError {
   case invalidLocalState
 
   var errorDescription: String? {
-    "Chrome’s profile list could not be read. Open Chrome and try again."
+    switch self {
+    case .invalidLocalState:
+      "Chrome’s saved profile list is damaged and could not be read."
+    }
   }
 }

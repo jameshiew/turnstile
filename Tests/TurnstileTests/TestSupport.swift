@@ -65,7 +65,11 @@ final class WorkspaceClientSpy: WorkspaceClient {
     inspectedBrowser
   }
 
-  func profiles(for browser: Browser) throws -> [Browser] {
+  func supportsProfiles(_ browser: Browser) -> Bool {
+    browser.bundleIdentifier.lowercased().hasPrefix("com.google.chrome")
+  }
+
+  func profiles(for browser: Browser) async throws -> [Browser] {
     if let profileError { throw profileError }
     return discoveredProfiles
   }

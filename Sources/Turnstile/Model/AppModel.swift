@@ -120,11 +120,11 @@ final class AppModel {
 
     do {
       let browser = try workspace.browser(at: applicationURL)
-      if browser.chromeDataDirectoryName != nil {
+      if workspace.supportsProfiles(browser) {
         var profiles: [Browser] = []
         var message: String?
         do {
-          profiles = try workspace.profiles(for: browser)
+          profiles = try await workspace.profiles(for: browser)
           if profiles.isEmpty {
             message =
               "No profiles found. Open \(browser.displayName) and create a profile, then add it here."
