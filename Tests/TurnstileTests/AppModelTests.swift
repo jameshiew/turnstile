@@ -68,6 +68,24 @@ struct AppModelTests {
   }
 
   @Test
+  func numbersOnlyTheDestinationsThatCanBeOpened() {
+    let unavailableBrowser = makeBrowser(name: "Missing")
+    let availableBrowser = makeBrowser(name: "Safari")
+    let repository = InMemoryBrowserRepository(
+      browsers: [unavailableBrowser, availableBrowser]
+    )
+    let workspace = WorkspaceClientSpy()
+    workspace.availableBrowserIDs = [availableBrowser.id]
+    let model = AppModel(repository: repository, workspace: workspace)
+
+    let destinations = model.destinations
+
+    #expect(destinations.map(\.isAvailable) == [false, true])
+    #expect(destinations.map(\.shortcut) == [nil, 1])
+    #expect(destinations.first(where: \.isAvailable)?.browser == availableBrowser)
+  }
+
+  @Test
   func ignoresLocalFilesThatAreNotHTMLDocuments() {
     let model = AppModel(
       repository: InMemoryBrowserRepository(browsers: [makeBrowser(name: "Safari")]),
@@ -82,20 +100,6 @@ struct AppModelTests {
     ])
 
     #expect(model.pendingURLs == [page])
-  }
-
-  @Test
-  func defaultsToFirstAvailableBrowser() {
-    let unavailableBrowser = makeBrowser(name: "Missing")
-    let availableBrowser = makeBrowser(name: "Safari")
-    let repository = InMemoryBrowserRepository(
-      browsers: [unavailableBrowser, availableBrowser]
-    )
-    let workspace = WorkspaceClientSpy()
-    workspace.availableBrowserIDs = [availableBrowser.id]
-    let model = AppModel(repository: repository, workspace: workspace)
-
-    #expect(model.defaultBrowser == availableBrowser)
   }
 
   @Test

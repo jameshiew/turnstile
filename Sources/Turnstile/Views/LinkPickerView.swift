@@ -6,14 +6,17 @@ struct LinkPickerView: View {
   @State private var hoveredBrowserID: Browser.ID?
 
   var body: some View {
-    VStack(spacing: 0) {
-      if model.browsers.browsers.isEmpty {
+    let destinations = model.destinations
+    let preferred = destinations.first(where: \.isAvailable)
+
+    return VStack(spacing: 0) {
+      if destinations.isEmpty {
         emptyState
       } else {
-        browserChoices
+        browserChoices(destinations, preferredID: preferred?.id)
       }
 
-      keyboardHint
+      keyboardHint(preferred?.browser)
         .padding(.top, 5)
 
       Divider()
@@ -31,12 +34,8 @@ struct LinkPickerView: View {
     .padding(PickerWindowPresentation.outerPadding)
     .browserAdditionSheet(model: model, presentation: .picker)
     .onKeyPress(.return) {
-      guard let defaultBrowser = model.defaultBrowser,
-        !model.isRouting
-      else {
-        return .ignored
-      }
-      route(to: defaultBrowser)
+      guard let preferred, !model.isRouting else { return .ignored }
+      route(to: preferred.browser)
       return .handled
     }
   }
@@ -89,15 +88,14 @@ struct LinkPickerView: View {
     }
   }
 
-  private var browserChoices: some View {
-    let defaultBrowserID = model.defaultBrowser?.id
-
-    return ScrollView(.horizontal) {
+  private func browserChoices(
+    _ destinations: [Destination],
+    preferredID: Browser.ID?
+  ) -> some View {
+    ScrollView(.horizontal) {
       LazyHStack(spacing: PickerWindowPresentation.browserChoiceSpacing) {
-        ForEach(Array(model.browsers.browsers.enumerated()), id: \.element.id) { entry in
-          let index = entry.offset
-          let browser = entry.element
-          let isAvailable = model.isAvailable(browser)
+        ForEach(destinations) { destination in
+          let browser = destination.browser
 
           Button {
             route(to: browser)
@@ -105,16 +103,16 @@ struct LinkPickerView: View {
             BrowserChoice(
               browser: browser,
               icon: model.icon(for: browser),
-              shortcut: index < 9 ? index + 1 : nil,
-              isAvailable: isAvailable,
+              shortcut: destination.shortcut,
+              isAvailable: destination.isAvailable,
               isHighlighted: hoveredBrowserID == browser.id
-                || (hoveredBrowserID == nil && browser.id == defaultBrowserID)
+                || (hoveredBrowserID == nil && browser.id == preferredID)
             )
           }
           .buttonStyle(.plain)
           .focusEffectDisabled()
-          .disabled(model.isRouting || !isAvailable)
-          .modifier(NumberShortcut(index: index))
+          .disabled(model.isRouting || !destination.isAvailable)
+          .modifier(NumberShortcut(shortcut: destination.shortcut))
           .onHover { isHovering in
             hoveredBrowserID = isHovering ? browser.id : nil
           }
@@ -161,10 +159,10 @@ struct LinkPickerView: View {
     )
   }
 
-  private var keyboardHint: some View {
+  private func keyboardHint(_ preferred: Browser?) -> some View {
     Group {
-      if let defaultBrowser = model.defaultBrowser {
-        Text("Return: \(defaultBrowser.destinationName)  •  Numbers: choose  •  Esc: close")
+      if let preferred {
+        Text("Return: \(preferred.destinationName)  •  Numbers: choose  •  Esc: close")
       } else {
         Text("Esc: close")
       }
@@ -281,12 +279,12 @@ private struct BrowserChoice: View {
 }
 
 private struct NumberShortcut: ViewModifier {
-  let index: Int
+  let shortcut: Int?
 
   func body(content: Content) -> some View {
-    if index < 9 {
+    if let shortcut {
       content.keyboardShortcut(
-        KeyEquivalent(Character(String(index + 1))),
+        KeyEquivalent(Character(String(shortcut))),
         modifiers: []
       )
     } else {

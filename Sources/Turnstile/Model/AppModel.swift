@@ -99,8 +99,19 @@ final class AppModel {
     !pendingURLs.isEmpty
   }
 
-  var defaultBrowser: Browser? {
-    browsers.browsers.first(where: isAvailable)
+  /// Resolves availability once per pass so the picker's highlight, keyboard
+  /// shortcuts and per-row state cannot disagree with each other.
+  var destinations: [Destination] {
+    var assignedShortcuts = 0
+    return browsers.browsers.map { browser in
+      let isAvailable = isAvailable(browser)
+      var shortcut: Int?
+      if isAvailable, assignedShortcuts < Destination.shortcutLimit {
+        assignedShortcuts += 1
+        shortcut = assignedShortcuts
+      }
+      return Destination(browser: browser, isAvailable: isAvailable, shortcut: shortcut)
+    }
   }
 
   func receive(_ urls: [URL], preferredPickerPlacement: PickerPlacement? = nil) {
@@ -283,4 +294,14 @@ struct BrowserAddition: Identifiable {
   let presentation: Presentation
 
   var choices: [Browser] { [browser] + profiles }
+}
+
+struct Destination: Identifiable {
+  static let shortcutLimit = 9
+
+  let browser: Browser
+  let isAvailable: Bool
+  let shortcut: Int?
+
+  var id: Browser.ID { browser.id }
 }
