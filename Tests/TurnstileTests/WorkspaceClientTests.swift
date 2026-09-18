@@ -16,7 +16,8 @@ struct WorkspaceClientTests {
     let webURL = try #require(URL(string: "https://example.com/?query=a%20b&next=work#test"))
     let file = URL(filePath: "/tmp/local page #1 %.html")
 
-    let configuration = workspace.openConfiguration(for: browser, urls: [webURL, file])
+    let configuration = try #require(
+      workspace.openConfiguration(for: browser, urls: [webURL, file]))
 
     #expect(configuration.createsNewApplicationInstance)
     #expect(configuration.activates)
@@ -31,14 +32,28 @@ struct WorkspaceClientTests {
   }
 
   @Test
-  func reusesTheRunningInstanceForOrdinaryBrowsers() {
-    let configuration = SystemWorkspaceClient().openConfiguration(
-      for: makeBrowser(name: "Chrome", bundleIdentifier: "com.google.Chrome"),
-      urls: [URL(filePath: "/tmp/local.html")]
-    )
+  func reusesTheRunningInstanceForOrdinaryBrowsers() throws {
+    let configuration = try #require(
+      SystemWorkspaceClient().openConfiguration(
+        for: makeBrowser(name: "Chrome", bundleIdentifier: "com.google.Chrome"),
+        urls: [URL(filePath: "/tmp/local.html")]
+      ))
 
     #expect(!configuration.createsNewApplicationInstance)
     #expect(configuration.arguments.isEmpty)
+  }
+
+  @Test
+  func refusesToLaunchAProfileWhoseDataDirectoryIsUnknown() {
+    let renamed = makeBrowser(name: "Chrome", bundleIdentifier: "com.google.Chrome.next")
+      .withProfile(ChromeProfile(directory: "Profile 1", name: "Work"))
+
+    let configuration = SystemWorkspaceClient().openConfiguration(
+      for: renamed,
+      urls: [URL(filePath: "/tmp/local.html")]
+    )
+
+    #expect(configuration == nil)
   }
 
   @Test
@@ -80,7 +95,7 @@ struct WorkspaceClientTests {
     let workspace = SystemWorkspaceClient()
     let file = URL(filePath: "/tmp/local page #1 %.html")
 
-    await #expect(throws: WorkspaceClientError.applicationNotFound(browser.displayName)) {
+    await #expect(throws: WorkspaceClientError.applicationNotFound(browser.destinationName)) {
       try await workspace.open([file], in: browser)
     }
   }
@@ -93,6 +108,24 @@ struct WorkspaceClientTests {
 
     await #expect(throws: WorkspaceClientError.invalidURL) {
       try await workspace.open([file, unsupported], in: makeBrowser(name: "Safari"))
+    }
+  }
+
+  @Test
+  func routesOnlyLocalFilesABrowserIsRegisteredToRender() async {
+    let page = URL(filePath: "/tmp/local page #1 %.html")
+
+    #expect(page.isRoutableBrowserURL)
+    #expect(URL(filePath: "/tmp/another.htm").isRoutableBrowserURL)
+    #expect(!URL(filePath: "/tmp/disk.dmg").isRoutableBrowserURL)
+    #expect(!URL(filePath: "/tmp/Documents", directoryHint: .isDirectory).isRoutableBrowserURL)
+    #expect(!URL(filePath: "/tmp/notes").isRoutableBrowserURL)
+
+    await #expect(throws: WorkspaceClientError.invalidURL) {
+      try await SystemWorkspaceClient().open(
+        [page, URL(filePath: "/tmp/disk.dmg")],
+        in: makeBrowser(name: "Safari")
+      )
     }
   }
 }

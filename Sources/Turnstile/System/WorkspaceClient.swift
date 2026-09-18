@@ -122,7 +122,7 @@ final class SystemWorkspaceClient: WorkspaceClient {
       throw WorkspaceClientError.invalidURL
     }
     guard let applicationURL = resolvedApplicationURL(for: browser) else {
-      throw WorkspaceClientError.applicationNotFound(browser.displayName)
+      throw WorkspaceClientError.applicationNotFound(browser.destinationName)
     }
     guard Bundle(url: applicationURL)?.bundleIdentifier != bundle.bundleIdentifier else {
       throw WorkspaceClientError.cannotAddTurnstile
@@ -131,9 +131,12 @@ final class SystemWorkspaceClient: WorkspaceClient {
       throw WorkspaceClientError.profileNotFound(browser.destinationName)
     }
 
-    let configuration = openConfiguration(for: browser, urls: urls)
+    guard let configuration = openConfiguration(for: browser, urls: urls) else {
+      throw WorkspaceClientError.profileNotFound(browser.destinationName)
+    }
 
-    if browser.profile != nil {
+    // A profile is selected by argument, so the URLs travel in the same configuration.
+    if configuration.createsNewApplicationInstance {
       _ = try await workspace.openApplication(at: applicationURL, configuration: configuration)
       return
     }
@@ -145,19 +148,21 @@ final class SystemWorkspaceClient: WorkspaceClient {
     )
   }
 
-  func openConfiguration(for browser: Browser, urls: [URL]) -> NSWorkspace.OpenConfiguration {
+  func openConfiguration(for browser: Browser, urls: [URL]) -> NSWorkspace.OpenConfiguration? {
     let configuration = NSWorkspace.OpenConfiguration()
     configuration.activates = true
     configuration.addsToRecentItems = false
-    if let profile = browser.profile, let dataURL = profileStore.dataDirectory(for: browser) {
-      configuration.createsNewApplicationInstance = true
-      configuration.arguments =
-        [
-          "--user-data-dir=\(dataURL.path)",
-          "--profile-directory=\(profile.directory)",
-        ]
-        + urls.map(\.absoluteString)
-    }
+
+    guard let profile = browser.profile else { return configuration }
+    guard let dataURL = profileStore.dataDirectory(for: browser) else { return nil }
+
+    configuration.createsNewApplicationInstance = true
+    configuration.arguments =
+      [
+        "--user-data-dir=\(dataURL.path)",
+        "--profile-directory=\(profile.directory)",
+      ]
+      + urls.map(\.absoluteString)
     return configuration
   }
 
@@ -174,14 +179,10 @@ final class SystemWorkspaceClient: WorkspaceClient {
       at: bundle.bundleURL,
       toOpenURLsWithScheme: "https"
     )
-    try await workspace.setDefaultApplication(at: bundle.bundleURL, toOpen: .html)
   }
 
   func isDefaultBrowser() -> Bool {
-    guard let ownIdentifier = bundle.bundleIdentifier,
-      let htmlHandlerURL = workspace.urlForApplication(toOpen: UTType.html),
-      Bundle(url: htmlHandlerURL)?.bundleIdentifier == ownIdentifier
-    else { return false }
+    guard let ownIdentifier = bundle.bundleIdentifier else { return false }
 
     return ["http://example.com", "https://example.com"].allSatisfy { value in
       guard let url = URL(string: value),
@@ -231,7 +232,9 @@ final class SystemWorkspaceClient: WorkspaceClient {
 
 extension URL {
   var isRoutableBrowserURL: Bool {
-    if isFileURL { return true }
+    if isFileURL {
+      return UTType(filenameExtension: pathExtension)?.conforms(to: .html) == true
+    }
     guard let scheme = scheme?.lowercased() else { return false }
     return scheme == "http" || scheme == "https"
   }
@@ -255,7 +258,7 @@ enum WorkspaceClientError: LocalizedError, Equatable {
     case .invalidApplication:
       "The selected item is not a valid macOS application."
     case .invalidURL:
-      "Turnstile can only route HTTP and HTTPS links and local files."
+      "Turnstile can only route HTTP and HTTPS links and local HTML files."
     case .notAWebBrowser:
       "The selected application does not handle both HTTP and HTTPS links."
     case .notRunningAsApplication:

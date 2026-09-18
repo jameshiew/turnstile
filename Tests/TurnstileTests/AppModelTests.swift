@@ -68,6 +68,23 @@ struct AppModelTests {
   }
 
   @Test
+  func ignoresLocalFilesThatAreNotHTMLDocuments() {
+    let model = AppModel(
+      repository: InMemoryBrowserRepository(browsers: [makeBrowser(name: "Safari")]),
+      workspace: WorkspaceClientSpy()
+    )
+    let page = URL(filePath: "/tmp/page.html")
+
+    model.receive([
+      URL(filePath: "/tmp/disk.dmg"),
+      URL(filePath: "/tmp/Documents"),
+      page,
+    ])
+
+    #expect(model.pendingURLs == [page])
+  }
+
+  @Test
   func defaultsToFirstAvailableBrowser() {
     let unavailableBrowser = makeBrowser(name: "Missing")
     let availableBrowser = makeBrowser(name: "Safari")
