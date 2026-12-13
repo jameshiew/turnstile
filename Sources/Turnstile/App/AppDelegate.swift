@@ -117,8 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     presentSettings()
   }
 
-  /// Hands the settings window over to the picker's "Add Browser…" button, which
-  /// needs its links to survive until a destination exists to route them to.
+  /// Keeps links pending while the user adds an app in Settings.
   func showSettingsKeepingPendingLinks() {
     pickerWindowController.suspend()
     presentSettings()

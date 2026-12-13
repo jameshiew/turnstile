@@ -6,6 +6,48 @@ import Testing
 @MainActor
 struct WorkspaceClientTests {
   @Test
+  func acceptsAnAppWithoutRegisteredWebSchemes() throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let identifier = "test.turnstile.\(UUID().uuidString)"
+    let url = try makeApplication(in: root, name: "Reader", identifier: identifier)
+    let workspace = SystemWorkspaceClient()
+
+    let browser = try workspace.browser(at: url)
+
+    #expect(browser.bundleIdentifier == identifier)
+    #expect(browser.displayName == "Reader")
+    #expect(browser.applicationURL == url.standardizedFileURL)
+    #expect(workspace.isAvailable(browser))
+    #expect(!workspace.supportsProfiles(browser))
+  }
+
+  @Test
+  func rejectsAnAppWithoutABundleIdentifier() throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let url = try makeApplication(in: root, name: "Broken", identifier: "")
+
+    #expect(throws: WorkspaceClientError.invalidApplication) {
+      try SystemWorkspaceClient().browser(at: url)
+    }
+  }
+
+  @Test
+  func rejectsAnotherCopyOfTurnstile() throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let identifier = "net.hiew.turnstile"
+    let app = try makeApplication(in: root, name: "Turnstile", identifier: identifier)
+    let copy = try makeApplication(in: root, name: "Copy", identifier: identifier)
+    let workspace = SystemWorkspaceClient(bundle: try #require(Bundle(url: app)))
+
+    #expect(throws: WorkspaceClientError.cannotAddTurnstile) {
+      try workspace.browser(at: copy)
+    }
+  }
+
+  @Test
   func launchesProfileURLsAsArgumentsInANewInstance() throws {
     let supportURL = URL(filePath: "/tmp/Turnstile test support")
     let workspace = SystemWorkspaceClient(
@@ -59,17 +101,9 @@ struct WorkspaceClientTests {
   @Test
   func refusesToOpenAMissingProfileBeforeLaunchingChrome() async throws {
     let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-    let applicationURL = root.appending(path: "Chrome.app")
-    let contents = applicationURL.appending(path: "Contents")
-    try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: root) }
-    let info = [
-      "CFBundleIdentifier": "com.google.Chrome",
-      "CFBundleName": "Chrome",
-      "CFBundlePackageType": "APPL",
-    ]
-    try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
-      .write(to: contents.appending(path: "Info.plist"))
+    let applicationURL = try makeApplication(
+      in: root, name: "Chrome", identifier: "com.google.Chrome")
     let browser = Browser(
       bundleIdentifier: "com.google.Chrome",
       displayName: "Chrome",
@@ -127,5 +161,19 @@ struct WorkspaceClientTests {
         in: makeBrowser(name: "Safari")
       )
     }
+  }
+
+  private func makeApplication(in root: URL, name: String, identifier: String) throws -> URL {
+    let applicationURL = root.appending(path: "\(name).app", directoryHint: .isDirectory)
+    let contents = applicationURL.appending(path: "Contents")
+    try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+    let info = [
+      "CFBundleIdentifier": identifier,
+      "CFBundleName": name,
+      "CFBundlePackageType": "APPL",
+    ]
+    try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+      .write(to: contents.appending(path: "Info.plist"))
+    return applicationURL
   }
 }

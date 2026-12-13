@@ -35,8 +35,8 @@ final class SystemWorkspaceClient: WorkspaceClient {
 
   func chooseBrowser() async -> URL? {
     let panel = NSOpenPanel()
-    panel.title = "Add Browser"
-    panel.message = "Choose a browser application."
+    panel.title = "Add App"
+    panel.message = "Choose a browser or another app. Some apps may ignore web links."
     panel.prompt = "Add"
     panel.allowedContentTypes = [.applicationBundle]
     panel.allowsMultipleSelection = false
@@ -68,15 +68,6 @@ final class SystemWorkspaceClient: WorkspaceClient {
 
     guard bundleIdentifier != bundle.bundleIdentifier else {
       throw WorkspaceClientError.cannotAddTurnstile
-    }
-    guard
-      handlesWebURLs(
-        applicationURL: applicationURL,
-        applicationBundle: selectedBundle,
-        bundleIdentifier: bundleIdentifier
-      )
-    else {
-      throw WorkspaceClientError.notAWebBrowser
     }
 
     let localizedName =
@@ -204,30 +195,6 @@ final class SystemWorkspaceClient: WorkspaceClient {
 
     return workspace.urlForApplication(withBundleIdentifier: browser.bundleIdentifier)
   }
-
-  private func handlesWebURLs(
-    applicationURL: URL,
-    applicationBundle: Bundle,
-    bundleIdentifier: String
-  ) -> Bool {
-    let declaredSchemes =
-      (applicationBundle.object(forInfoDictionaryKey: "CFBundleURLTypes")
-      as? [[String: Any]] ?? [])
-      .flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
-      .map { $0.lowercased() }
-
-    if ["http", "https"].allSatisfy(declaredSchemes.contains) {
-      return true
-    }
-
-    return ["http://example.com", "https://example.com"].allSatisfy { value in
-      guard let url = URL(string: value) else { return false }
-      return workspace.urlsForApplications(toOpen: url).contains { candidate in
-        candidate.standardizedFileURL == applicationURL.standardizedFileURL
-          || Bundle(url: candidate)?.bundleIdentifier == bundleIdentifier
-      }
-    }
-  }
 }
 
 extension URL {
@@ -245,7 +212,6 @@ enum WorkspaceClientError: LocalizedError, Equatable {
   case cannotAddTurnstile
   case invalidApplication
   case invalidURL
-  case notAWebBrowser
   case notRunningAsApplication
   case profileNotFound(String)
 
@@ -259,8 +225,6 @@ enum WorkspaceClientError: LocalizedError, Equatable {
       "The selected item is not a valid macOS application."
     case .invalidURL:
       "Turnstile can only route HTTP and HTTPS links and local HTML files."
-    case .notAWebBrowser:
-      "The selected application does not handle both HTTP and HTTPS links."
     case .notRunningAsApplication:
       "Turnstile must be run from its app bundle before it can become the default browser."
     case .profileNotFound(let name):

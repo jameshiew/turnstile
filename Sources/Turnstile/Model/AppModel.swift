@@ -89,7 +89,7 @@ final class AppModel {
 
     if let message = browsers.loadErrorMessage {
       presentedError = PresentedError(
-        title: "Browser List Could Not Be Loaded",
+        title: "App List Could Not Be Loaded",
         message: message
       )
     }
@@ -149,7 +149,7 @@ final class AppModel {
         try browsers.add(browser)
       }
     } catch {
-      present(error, title: "Browser Could Not Be Added")
+      present(error, title: "App Could Not Be Added")
     }
   }
 
@@ -174,7 +174,7 @@ final class AppModel {
     do {
       try browsers.remove(id: id)
     } catch {
-      present(error, title: "Browser Could Not Be Removed")
+      present(error, title: "App Could Not Be Removed")
     }
   }
 
@@ -185,7 +185,7 @@ final class AppModel {
     do {
       try browsers.move(id: id, direction: direction)
     } catch {
-      present(error, title: "Browser Order Could Not Be Saved")
+      present(error, title: "App Order Could Not Be Saved")
     }
   }
 
@@ -193,7 +193,7 @@ final class AppModel {
     do {
       try browsers.move(fromOffsets: source, toOffset: destination)
     } catch {
-      present(error, title: "Browser Order Could Not Be Saved")
+      present(error, title: "App Order Could Not Be Saved")
     }
   }
 
@@ -227,8 +227,8 @@ final class AppModel {
     guard !isSettingDefaultBrowser else { return }
     guard !browsers.browsers.isEmpty else {
       presentedError = PresentedError(
-        title: "Add a Browser First",
-        message: "Turnstile needs at least one destination browser before it becomes the default."
+        title: "Add an App First",
+        message: "Add at least one app before setting Turnstile as your default browser."
       )
       return
     }

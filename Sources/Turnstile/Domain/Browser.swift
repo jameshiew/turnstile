@@ -137,7 +137,7 @@ enum BrowserCollectionError: LocalizedError, Equatable {
     case .duplicateBrowser(let name):
       "\(name) has already been added."
     case .invalidBrowser:
-      "The saved browser list contains an invalid entry."
+      "The saved app list contains an invalid entry."
     }
   }
 }

@@ -140,13 +140,13 @@ struct LinkPickerView: View {
         .font(.title3)
         .foregroundStyle(.secondary)
 
-      Text("Add a browser before routing this link.")
+      Text("Add an app to open this link.")
         .font(.caption)
         .foregroundStyle(.secondary)
 
       Spacer()
 
-      Button("Add Browser…") {
+      Button("Add App…") {
         openSettings()
       }
       .controlSize(.small)

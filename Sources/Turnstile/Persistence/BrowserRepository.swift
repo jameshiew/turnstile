@@ -49,7 +49,7 @@ enum BrowserRepositoryError: LocalizedError, Equatable {
   var errorDescription: String? {
     switch self {
     case .unsupportedVersion(let version):
-      "The saved browser list uses unsupported format version \(version)."
+      "The saved app list uses unsupported format version \(version)."
     }
   }
 }

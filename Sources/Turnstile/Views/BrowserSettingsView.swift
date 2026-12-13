@@ -28,7 +28,7 @@ struct BrowserSettingsView: View {
       VStack(alignment: .leading, spacing: 2) {
         Text("Turnstile")
           .font(.title2.weight(.semibold))
-        Text("Choose which browser opens each link.")
+        Text("Choose which app opens each link.")
           .foregroundStyle(.secondary)
       }
     }
@@ -39,9 +39,9 @@ struct BrowserSettingsView: View {
       VStack(spacing: 10) {
         if model.browsers.browsers.isEmpty {
           ContentUnavailableView(
-            "No Browsers",
+            "No Apps Added",
             systemImage: "globe",
-            description: Text("Add the browsers you want Turnstile to offer.")
+            description: Text("Add a browser or another app to open links.")
           )
           .frame(maxWidth: .infinity, minHeight: 190)
         } else {
@@ -64,7 +64,7 @@ struct BrowserSettingsView: View {
           Button {
             Task { await model.addBrowser() }
           } label: {
-            Label("Add Browser…", systemImage: "plus")
+            Label("Add App…", systemImage: "plus")
           }
           .disabled(model.isAddingBrowser)
 
@@ -107,7 +107,7 @@ struct BrowserSettingsView: View {
       }
       .padding(6)
     } label: {
-      Text("Browsers")
+      Text("Browsers and Other Apps")
         .font(.headline)
     }
   }

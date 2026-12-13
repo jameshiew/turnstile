@@ -213,7 +213,7 @@ struct AppModelTests {
     model.removeBrowser(id: safari.id)
 
     #expect(model.browsers.browsers == [safari])
-    #expect(model.presentedError?.title == "Browser Could Not Be Removed")
+    #expect(model.presentedError?.title == "App Could Not Be Removed")
   }
 
   @Test
@@ -225,7 +225,7 @@ struct AppModelTests {
     await model.setAsDefaultBrowser()
 
     #expect(!workspace.defaultBrowser)
-    #expect(model.presentedError?.title == "Add a Browser First")
+    #expect(model.presentedError?.title == "Add an App First")
   }
 
   @Test
